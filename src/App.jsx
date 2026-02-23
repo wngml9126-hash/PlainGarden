@@ -14,6 +14,7 @@ function App() {
   const [weather, setWeather] = useState('cloudy');
   const [isLoadingWeather, setIsLoadingWeather] = useState(false);
   const [weatherInfo, setWeatherInfo] = useState(null); // { location, temp, time }
+  const hasFetchedInitialWeather = React.useRef(false);
 
   // Load trees from localStorage
   useEffect(() => {
@@ -38,6 +39,13 @@ function App() {
 
     return () => clearInterval(interval);
   }, [weatherInfo]);
+
+  // Auto-fetch weather on page load (silent mode - no alerts)
+  useEffect(() => {
+    if (hasFetchedInitialWeather.current) return;
+    hasFetchedInitialWeather.current = true;
+    fetchRealTimeWeather(true); // silent = true
+  }, []);
 
   const addTree = (text) => {
     const index = trees.length;
@@ -77,9 +85,9 @@ function App() {
     }
   };
 
-  const fetchRealTimeWeather = () => {
+  const fetchRealTimeWeather = (silent = false) => {
     if (!navigator.geolocation) {
-      alert("브라우저가 위치 정보를 지원하지 않습니다.");
+      if (!silent) alert("브라우저가 위치 정보를 지원하지 않습니다.");
       return;
     }
 
@@ -121,14 +129,14 @@ function App() {
 
         } catch (error) {
           console.error("Failed to fetch weather/location:", error);
-          alert("날씨 정보를 가져오는데 실패했습니다.");
+          if (!silent) alert("날씨 정보를 가져오는데 실패했습니다.");
         } finally {
           setIsLoadingWeather(false);
         }
       },
       (error) => {
         console.error("Geolocation error:", error);
-        alert("위치 정보를 가져올 수 없습니다.");
+        if (!silent) alert("위치 정보를 가져올 수 없습니다.");
         setIsLoadingWeather(false);
       }
     );
